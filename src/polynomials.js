@@ -25,7 +25,7 @@ function cacheKey(values, tMax) {
   return `${tMax}|${parts.join('&')}`
 }
 
-export function evaluateAll(t, values, tMax = 10) {
+export function evaluateAll(t, values, tMax = 18) {
   const key = cacheKey(values, tMax)
   let states = cache.get(key)
   if (!states) {

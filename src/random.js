@@ -5,14 +5,14 @@ function choice(arr) { return arr[Math.floor(Math.random() * arr.length)] }
 
 const K_KEYS = Array.from({ length: 12 }, (_, i) => `K${i + 1}`)
 const K_TREND = {
-  K1: 'up', K2: 'up', K3: 'down', K4: 'up', K5: 'up', K6: 'up',
-  K7: 'up', K8: 'up', K9: 'down', K10: 'down', K11: 'down', K12: 'down',
+  K1: 'up', K2: 'up', K3: 'up', K4: 'up', K5: 'up', K6: 'up',
+  K7: 'up', K8: 'up', K9: 'up', K10: 'down', K11: 'down', K12: 'down',
 }
 
 function randomKValue(key) {
   const trend = K_TREND[key] ?? 'up'
   if (trend === 'down') return Math.round((0.55 + Math.random() * 0.20) * 100) / 100
-  return Math.round((0.05 + Math.random() * 0.20) * 100) / 100
+  return Math.round((0.05 + Math.random() * 0.25) * 100) / 100
 }
 
 export function randomK() {
@@ -38,7 +38,7 @@ export function randomFnValues(fn) {
 }
 
 function randomRCoefficientValue() {
-  return Math.round(Math.random() * 60) / 100 // [0, 0.6]
+  return Math.round((Math.random() - 0.3) * 0.3 * 10) / 10;
 }
 
 export function randomR() {

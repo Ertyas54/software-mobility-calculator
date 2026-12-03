@@ -62,11 +62,16 @@ export default function RadarChart({
     }
   })
 
-  // Шесть моментов времени от 0 до tEnd (включительно)
+  // Шесть моментов времени: нормированное время от 0 до 1 с шагом 0.2
   const SNAPSHOT_COUNT = 6
   const snapshots = Array.from({ length: SNAPSHOT_COUNT }, (_, i) => {
-    const time = tEnd === 0 ? 0 : (tEnd * i) / (SNAPSHOT_COUNT - 1)
-    return { time, state: evaluateAll(time, values, tEnd) }
+    const normTime = i / (SNAPSHOT_COUNT - 1) // 0, 0.2, 0.4, 0.6, 0.8, 1.0
+    const realTime = tEnd === 0 ? 0 : tEnd * normTime
+    return {
+      normTime,
+      realTime,
+      state: evaluateAll(realTime, values, tEnd),
+    }
   })
 
   return (
@@ -161,44 +166,44 @@ export default function RadarChart({
           marginTop: 8,
         }}
       >
-        {snapshots.map(({ time, state }) => {
-  const snapData = STATE_NAMES.map((label, i) => {
-    const key = `K${i + 1}`
-    const cond = conditions[key] ?? 0.5
-    return {
-      key,
-      label: formatK(key),
-      cur: clamp(state[key] * 100, 0, 100),
-      cond: clamp(cond * 100, 0, 100),
-    }
-  })
-  return (
-    <div key={time} style={{ minWidth: 0 }}>
-      <div style={{ textAlign: 'center', fontSize: 14, marginBottom: 2 }}>
-        <b>t = {fmtT(time)} ч</b>
-      </div>
-      <ResponsiveContainer width="100%" height={320}>   {/* было 200 */}
-        <RechartsRadarChart data={snapData} outerRadius="75%">  {/* было 68% */}
-          <PolarGrid stroke="#e2e8f0" />
-          <PolarAngleAxis dataKey="label" tick={{ fontSize: 11 }} />  {/* было 8 */}
-          <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-          <Tooltip formatter={(v) => [`${Number(v).toFixed(1)}%`]} />
-          <Radar
-            dataKey="cur"
-            stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.35} strokeWidth={2}
-            isAnimationActive={false}
-          />
-          <Radar
-            dataKey="cond"
-            stroke="#dc2626" strokeWidth={1.5} fill="none"
-            dot={{ r: 2, fill: '#dc2626' }}
-            isAnimationActive={false}
-          />
-        </RechartsRadarChart>
-      </ResponsiveContainer>
-    </div>
-  )
-})}
+        {snapshots.map(({ normTime, realTime, state }) => {
+          const snapData = STATE_NAMES.map((label, i) => {
+            const key = `K${i + 1}`
+            const cond = conditions[key] ?? 0.5
+            return {
+              key,
+              label: formatK(key),
+              cur: clamp(state[key] * 100, 0, 100),
+              cond: clamp(cond * 100, 0, 100),
+            }
+          })
+          return (
+            <div key={normTime} style={{ minWidth: 0 }}>
+              <div style={{ textAlign: 'center', fontSize: 14, marginBottom: 2 }}>
+                <b>t = {normTime.toFixed(1)}</b>
+              </div>
+              <ResponsiveContainer width="100%" height={320}>
+                <RechartsRadarChart data={snapData} outerRadius="75%">
+                  <PolarGrid stroke="#e2e8f0" />
+                  <PolarAngleAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+                  <Tooltip formatter={(v) => [`${Number(v).toFixed(1)}%`]} />
+                  <Radar
+                    dataKey="cur"
+                    stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.35} strokeWidth={2}
+                    isAnimationActive={false}
+                  />
+                  <Radar
+                    dataKey="cond"
+                    stroke="#dc2626" strokeWidth={1.5} fill="none"
+                    dot={{ r: 2, fill: '#dc2626' }}
+                    isAnimationActive={false}
+                  />
+                </RechartsRadarChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

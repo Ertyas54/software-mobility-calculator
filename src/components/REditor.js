@@ -44,7 +44,6 @@ export default function REditor({ values, onChange, onRandom }) {
                       {deg > 0 && <span className="eq-op"> + </span>}
                       <input
                         className="eq-input"
-                        type="number"
                         min={0}
                         step={0.01}
                         value={val}

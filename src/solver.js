@@ -2,7 +2,7 @@ import { EQUATIONS } from './equations'
 import { evalFn, evalR } from './functions'
 import { K_MAX } from './normalization'
 
-const R_CAP = 5 // Ограничитель для R, чтобы графики не улетали в бесконечность
+const R_CAP = 3 // Снизили ограничитель R, чтобы они не так сильно били по системе
 
 function fnValue(fn, x, values) {
   const coeffs = [
@@ -54,7 +54,7 @@ function derivatives(K, values, t) {
           count++
         } else if (term.r) {
           const rIndex = parseInt(term.r.slice(1), 10)
-          const rv = rValue(rIndex, values, t) // Передаём t
+          const rv = rValue(rIndex, values, t)
           product *= rv
           count++
         }
@@ -62,10 +62,21 @@ function derivatives(K, values, t) {
       if (count > 1) product = Math.pow(Math.max(0, product), 1 / count)
       sum += sign * product
     })
+    
     const max = K_MAX[key] ?? 1
-    const baseScale = max / 250
-    const soft = softFactor(K[key] ?? 0, max, 0.05)
-    d[key] = sum * baseScale * soft
+    // Чуть снизили скорость, чтобы не было резких рывков
+    const baseScale = max / 60 
+    const soft = softFactor(K[key] ?? 0, max, 0.3)
+    
+    const keyIndex = parseInt(key.replace('K', ''), 10)
+    
+    // 2. Волновой толчок (СДЕЛАЛИ МАЛЕНЬКИМ И МЕДЛЕННЫМ)
+    const waveFreq = 0.3 + (keyIndex % 3) * 0.2 // Медленная частота (было 0.8+)
+    const wavePhase = keyIndex * 0.5 
+    const waveAmplitude = 0.002
+    const wavePush = waveAmplitude * Math.sin(waveFreq * t + wavePhase)
+
+    d[key] = sum * baseScale * soft + wavePush
   })
   return d
 }
