@@ -12,7 +12,22 @@ const K_KEYS = Array.from({ length: 12 }, (_, i) => `K${i + 1}`)
 const SUB = { 0:'₀',1:'₁',2:'₂',3:'₃',4:'₄',5:'₅',6:'₆',7:'₇',8:'₈',9:'₉' }
 function subNum(n) { return String(n).split('').map((d) => SUB[d] ?? d).join('') }
 function clamp(v, min, max) { if (!Number.isFinite(v)) return min; return Math.max(min, Math.min(max, v)) }
-function fmtT(v) { const abs = Math.abs(v); return abs >= 10 ? v.toFixed(1) : v.toFixed(2) }
+
+// Округление времени ВНИЗ (floor) с сохранением нужного числа знаков
+function floorT(v, decimals) {
+  const f = 10 ** decimals
+  return Math.floor(v * f) / f
+}
+function fmtT(v, decimals = 2) {
+  const rounded = floorT(v, decimals)
+  const abs = Math.abs(rounded)
+  return abs >= 10 ? rounded.toFixed(1) : rounded.toFixed(decimals)
+}
+
+// Форматирование ключа K1..K12 -> K₁..K₁₂
+function formatK(key) {
+  return key.replace(/^K(\d+)$/, (_, n) => `K${subNum(n)}`)
+}
 
 export default function RadarChart({
   values, tEnd, conditions: controlledConditions, onConditionsChange,
@@ -39,11 +54,19 @@ export default function RadarChart({
     const key = `K${i + 1}`
     const cond = conditions[key] ?? 0.5
     return {
-      key, label: key,
+      key,
+      label: formatK(key),
       cond: clamp(cond * 100, 0, 100),
       cur: clamp(curState[key] * 100, 0, 100),
       fullLabel: label,
     }
+  })
+
+  // Шесть моментов времени от 0 до tEnd (включительно)
+  const SNAPSHOT_COUNT = 6
+  const snapshots = Array.from({ length: SNAPSHOT_COUNT }, (_, i) => {
+    const time = tEnd === 0 ? 0 : (tEnd * i) / (SNAPSHOT_COUNT - 1)
+    return { time, state: evaluateAll(time, values, tEnd) }
   })
 
   return (
@@ -73,9 +96,7 @@ export default function RadarChart({
         <div className="conditions-grid">
           {K_KEYS.map((key) => (
             <div className="compact-row" key={key}>
-              <span className="compact-key">
-                {key.replace(/^K(\d+)$/, (_, n) => `K${subNum(n)}`)}
-              </span>
+              <span className="compact-key">{formatK(key)}</span>
               <input
                 className="compact-input" type="number" min={0} max={1} step={0.01}
                 value={conditions[key] ?? 0.5}
@@ -106,7 +127,7 @@ export default function RadarChart({
       <ResponsiveContainer width="100%" height={560}>
         <RechartsRadarChart data={data} outerRadius="72%">
           <PolarGrid stroke="#e2e8f0" />
-          <PolarAngleAxis dataKey="label" tick={{ fontSize: 10 }} />
+          <PolarAngleAxis dataKey="label" tick={{ fontSize: 17 }} />
           <PolarRadiusAxis
             domain={[0, 100]} angle={90}
             tickFormatter={(v) => `${v}%`}
@@ -120,12 +141,65 @@ export default function RadarChart({
             stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.35} strokeWidth={2}
           />
           <Radar
-            name="Условия" dataKey="cond"
+            name="Предельные значения"
+            dataKey="cond"
             stroke="#dc2626" strokeWidth={2} fill="none"
             dot={{ r: 3, fill: '#dc2626' }}
           />
         </RechartsRadarChart>
       </ResponsiveContainer>
+
+      {/* Мини-радары: 6 снимков состояния во времени, 3 сверху / 3 снизу */}
+      <div className="panel-header" style={{ marginTop: 16 }}>
+        <h3>Динамика по времени</h3>
+      </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: 12,
+          marginTop: 8,
+        }}
+      >
+        {snapshots.map(({ time, state }) => {
+  const snapData = STATE_NAMES.map((label, i) => {
+    const key = `K${i + 1}`
+    const cond = conditions[key] ?? 0.5
+    return {
+      key,
+      label: formatK(key),
+      cur: clamp(state[key] * 100, 0, 100),
+      cond: clamp(cond * 100, 0, 100),
+    }
+  })
+  return (
+    <div key={time} style={{ minWidth: 0 }}>
+      <div style={{ textAlign: 'center', fontSize: 14, marginBottom: 2 }}>
+        <b>t = {fmtT(time)} ч</b>
+      </div>
+      <ResponsiveContainer width="100%" height={320}>   {/* было 200 */}
+        <RechartsRadarChart data={snapData} outerRadius="75%">  {/* было 68% */}
+          <PolarGrid stroke="#e2e8f0" />
+          <PolarAngleAxis dataKey="label" tick={{ fontSize: 11 }} />  {/* было 8 */}
+          <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+          <Tooltip formatter={(v) => [`${Number(v).toFixed(1)}%`]} />
+          <Radar
+            dataKey="cur"
+            stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.35} strokeWidth={2}
+            isAnimationActive={false}
+          />
+          <Radar
+            dataKey="cond"
+            stroke="#dc2626" strokeWidth={1.5} fill="none"
+            dot={{ r: 2, fill: '#dc2626' }}
+            isAnimationActive={false}
+          />
+        </RechartsRadarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+})}
+      </div>
     </div>
   )
 }

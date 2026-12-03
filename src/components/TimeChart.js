@@ -15,6 +15,13 @@ const MIN_GAP = 14
 const MARGIN = { top: 20, right: 50, bottom: 40, left: 30 }
 const LABEL_LIFT = 15
 
+const SUB = { 0:'₀',1:'₁',2:'₂',3:'₃',4:'₄',5:'₅',6:'₆',7:'₇',8:'₈',9:'₉' }
+function subNum(n) { return String(n).split('').map((d) => SUB[d] ?? d).join('') }
+// K1..K12 -> K₁..K₁₂ (ключи данных остаются "K1".."K12")
+function formatK(key) {
+  return String(key).replace(/^K(\d+)$/, (_, n) => `K${subNum(n)}`)
+}
+
 function spreadLabels(items, minGap, top, bottom) {
   const sorted = [...items].sort((a, b) => a.y - b.y)
   const ys = sorted.map((d) => d.y)
@@ -120,7 +127,7 @@ export default function TimeChart({ values, tEnd, points = 200 }) {
               shared={true}
               formatter={(v, name) => {
                 const max = K_MAX[name] || 1
-                return [`${(v * max).toFixed(3)} (${(v * 100).toFixed(1)}%)`, name]
+                return [`${(v * max).toFixed(3)} (${(v * 100).toFixed(1)}%)`, formatK(name)]
               }}
               labelFormatter={(tau, payload) => {
                 const t = payload?.[0]?.payload?.t
@@ -160,12 +167,12 @@ export default function TimeChart({ values, tEnd, points = 200 }) {
               x={plotRight + 14}
               y={labelY - LABEL_LIFT}
               dy={4}
-              fontSize={12}
+              fontSize={15}
               fontFamily="monospace"
               fontWeight={700}
               fill={color}
             >
-              {key}
+              {formatK(key)}
             </text>
           ))}
         </svg>

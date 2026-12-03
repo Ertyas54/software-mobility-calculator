@@ -2,20 +2,36 @@ import React, { useState, useMemo } from 'react'
 import { EQUATIONS } from '../equations'
 import { K_DESCRIPTIONS, R_DESCRIPTIONS } from '../descriptions'
 
+// Внутренние ключи: K1..K12 и R1..R4 (без подстрочных символов)
 const K_KEYS = Array.from({ length: 12 }, (_, i) => `K${i + 1}`)
 const R_KEYS = ['R1', 'R2', 'R3', 'R4']
+
 const ALL_COLS = [...K_KEYS, ...R_KEYS]
 
+// --- Форматирование индексов в подстрочные символы ---
+const SUBSCRIPT_MAP = {
+  '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄',
+  '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉',
+}
+
+function toSubscript(str) {
+  return String(str).replace(/\d/g, (d) => SUBSCRIPT_MAP[d])
+}
+
+// K1 -> K₁, K12 -> K₁₂, R1 -> R₁, R4 -> R₄
+function formatKey(key) {
+  return String(key).replace(/^([KR])(\d+)$/, (_, letter, n) => letter + toSubscript(n))
+}
+
 function getName(key) {
-  if (key.startsWith('K')) return K_DESCRIPTIONS[key] || key
-  if (key.startsWith('R')) return R_DESCRIPTIONS[key] || key
+  if (key.startsWith('K')) return K_DESCRIPTIONS[key] || formatKey(key)
+  if (key.startsWith('R')) return R_DESCRIPTIONS[key] || formatKey(key)
   return key
 }
 
 export default function MatrixView() {
   const [hovered, setHovered] = useState({ row: null, col: null })
 
-  // Строим статическую матрицу связей (парсим уравнения)
   const matrix = useMemo(() => {
     const m = {}
     K_KEYS.forEach((rowKey) => {
@@ -47,7 +63,7 @@ export default function MatrixView() {
               <th className="sticky-col" style={{ verticalAlign: 'bottom', minWidth: '55px' }}></th>
               {ALL_COLS.map((col) => (
                 <th key={col} style={{ minWidth: '46px' }}>
-                  {col}
+                  {formatKey(col)}
                 </th>
               ))}
             </tr>
@@ -55,7 +71,7 @@ export default function MatrixView() {
           <tbody>
             {K_KEYS.map((row) => (
               <tr key={row}>
-                <td className="sticky-col row-header">{row}</td>
+                <td className="sticky-col row-header">{formatKey(row)}</td>
                 {ALL_COLS.map((col) => {
                   const val = matrix[row][col]
                   let className = ''
@@ -79,12 +95,11 @@ export default function MatrixView() {
         </table>
       </div>
 
-      {/* Информационная панель при наведении */}
       <div className="matrix-info">
         {hovered.row && hovered.col ? (
           <span>
-            <b>{hovered.col}</b> ({getName(hovered.col)}) &rarr;{' '}
-            <b>{hovered.row}</b> ({getName(hovered.row)}):{' '}
+            <b>{formatKey(hovered.col)}</b> ({getName(hovered.col)}) &rarr;{' '}
+            <b>{formatKey(hovered.row)}</b> ({getName(hovered.row)}):{' '}
             {matrix[hovered.row][hovered.col] === 1 ? (
               <span className="text-good">Усиливает (+1)</span>
             ) : matrix[hovered.row][hovered.col] === -1 ? (
@@ -97,27 +112,27 @@ export default function MatrixView() {
           <span className="text-neutral">Наведи на ячейку, чтобы увидеть расшифровку связи</span>
         )}
       </div>
-      <a 
-            href={`${process.env.PUBLIC_URL || ''}/memo.pdf`} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="btn"
-            style={{ 
-              background: '#059669', 
-              color: 'white', 
-              textDecoration: 'none',
-              padding: '8px 16px',
-              borderRadius: '6px',
-              fontSize: '14px',
-              fontWeight: '500',
-              display: 'inline-flex',
-              alignItems: 'center',
-              marginTop: '12px',
-              gap: '8px'
-            }}
-          >
-            Открыть Памятку
-          </a>
+      <a
+        href={`${process.env.PUBLIC_URL || ''}/memo.pdf`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn"
+        style={{
+          background: '#059669',
+          color: 'white',
+          textDecoration: 'none',
+          padding: '8px 16px',
+          borderRadius: '6px',
+          fontSize: '14px',
+          fontWeight: '500',
+          display: 'inline-flex',
+          alignItems: 'center',
+          marginTop: '12px',
+          gap: '8px',
+        }}
+      >
+        Открыть Памятку
+      </a>
     </div>
   )
 }
