@@ -1,11 +1,9 @@
-import { R_MAX } from './normalization'
-import { FN_COUNT } from './functions'
+import { FN_COUNT, R_COUNT, R_DEGREE } from './functions'
 import { evaluateAll } from './polynomials'
 
 function choice(arr) { return arr[Math.floor(Math.random() * arr.length)] }
 
 const K_KEYS = Array.from({ length: 12 }, (_, i) => `K${i + 1}`)
-
 const K_TREND = {
   K1: 'up', K2: 'up', K3: 'down', K4: 'up', K5: 'up', K6: 'up',
   K7: 'up', K8: 'up', K9: 'down', K10: 'down', K11: 'down', K12: 'down',
@@ -13,11 +11,7 @@ const K_TREND = {
 
 function randomKValue(key) {
   const trend = K_TREND[key] ?? 'up'
-  if (trend === 'down') {
-    // Падающие стартуют высоко (0.55..0.75)
-    return Math.round((0.55 + Math.random() * 0.20) * 100) / 100
-  }
-  // Растущие стартуют низко (0.05..0.25)
+  if (trend === 'down') return Math.round((0.55 + Math.random() * 0.20) * 100) / 100
   return Math.round((0.05 + Math.random() * 0.20) * 100) / 100
 }
 
@@ -36,24 +30,25 @@ function randomFnCoefficients() {
   ]
 }
 
-function randomRValue(key) {
-  const max = R_MAX[key] ?? 1
-  return Math.round(Math.random() * max * 100) / 100
-}
-
 export function randomFnValues(fn) {
   const [c0, c1, c2, c3] = randomFnCoefficients()
   return {
-    [`f${fn}_c0`]: c0, [`f${fn}_c1`]: c1,
-    [`f${fn}_c2`]: c2, [`f${fn}_c3`]: c3,
+    [`f${fn}_c0`]: c0, [`f${fn}_c1`]: c1, [`f${fn}_c2`]: c2, [`f${fn}_c3`]: c3,
   }
 }
 
+function randomRCoefficientValue() {
+  return Math.round(Math.random() * 60) / 100 // [0, 0.6]
+}
+
 export function randomR() {
-  return {
-    R1: randomRValue('R1'), R2: randomRValue('R2'),
-    R3: randomRValue('R3'), R4: randomRValue('R4'),
+  const result = {}
+  for (let r = 1; r <= R_COUNT; r++) {
+    for (let d = 0; d <= R_DEGREE; d++) {
+      result[`R${r}_c${d}`] = randomRCoefficientValue()
+    }
   }
+  return result
 }
 
 export function randomAllValues() {
@@ -65,8 +60,9 @@ export function randomAllValues() {
 }
 
 export function randomOneValue(key) {
-  if (key.startsWith('R')) return randomRValue(key)
   if (key.startsWith('K')) return randomKValue(key)
+  if (key.match(/^R\d+_c\d+$/)) return randomRCoefficientValue()
+  
   const m = key.match(/^f(\d+)_c(\d+)$/)
   if (m) {
     const deg = parseInt(m[2], 10)
@@ -87,45 +83,27 @@ export function randomConditions(values, tEnd = 10) {
     K_KEYS.forEach((k) => { result[k] = 0.5 })
     return result
   }
-
-  // 1. Получаем стартовое состояние K(0) для всех лепестков
   let startState = null
-  try {
-    startState = evaluateAll(0, values, tEnd)
-  } catch {
+  try { startState = evaluateAll(0, values, tEnd) }
+  catch {
     K_KEYS.forEach((k) => { result[k] = values[k] ?? 0.5 })
     return result
   }
-
-  // 2. Базовая форма = K(0)
   const base = {}
-  K_KEYS.forEach((k) => {
-    base[k] = Number(startState[k] ?? 0)
-  })
-
-  // 3. Сглаживаем форму по соседям (чтобы убрать острые углы "звезды")
-  // Делаем 3 прохода для хорошего округления
+  K_KEYS.forEach((k) => { base[k] = Number(startState[k] ?? 0) })
   let smoothed = { ...base }
   for (let pass = 0; pass < 3; pass++) {
     const next = {}
     K_KEYS.forEach((k, idx) => {
       const prev = K_KEYS[(idx + K_KEYS.length - 1) % K_KEYS.length]
       const nextKey = K_KEYS[(idx + 1) % K_KEYS.length]
-      // Веса: 0.4 — сам лепесток, 0.3 и 0.3 — соседи
       const blend = 0.4 * smoothed[k] + 0.3 * smoothed[prev] + 0.3 * smoothed[nextKey]
-      // ЖЕСТКАЯ ГАРАНТИЯ: не опускаем ниже начального значения в этой точке
       next[k] = Math.max(blend, base[k])
     })
     smoothed = next
   }
-
-  // 4. Финальный результат: сглаженная форма плюс небольшой отступ, 
-  // чтобы линия не сливалась с графиком t=0
-  const margin = 0.07
   K_KEYS.forEach((k) => {
-    const cond = clamp01(smoothed[k] + margin)
-    result[k] = round2(cond)
+    result[k] = round2(clamp01(smoothed[k] + 0.07))
   })
-
   return result
 }

@@ -2,6 +2,9 @@
 export const FN_COUNT = 49
 export const FN_DEGREE = 3
 
+export const R_COUNT = 4
+export const R_DEGREE = 3
+
 export function defaultFnCoefficients() {
   return [0, 1, 0, 0]
 }
@@ -16,6 +19,15 @@ export function evalFn(coeffs, x) {
   return result
 }
 
+// Функция для расчёта R(t)
+export function evalR(coeffs, t) {
+  return evalFn(coeffs, t)
+}
+
 export function coefName(fn, degree) {
   return `f${fn}_c${degree}`
+}
+
+export function rCoefName(rIndex, degree) {
+  return `R${rIndex}_c${degree}`
 }

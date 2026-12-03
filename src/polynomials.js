@@ -1,5 +1,5 @@
 import { solveODE, interpolateState } from './solver'
-import { FN_COUNT, FN_DEGREE } from './functions'
+import { FN_COUNT, FN_DEGREE, R_COUNT, R_DEGREE } from './functions'
 
 export const STATE_NAMES = [
   'K1 — Время переноса ПО',
@@ -40,7 +40,12 @@ export function evaluateAll(t, values, tMax = 10) {
 }
 
 export function getAllCoefficientNames() {
-  const names = ['R1', 'R2', 'R3', 'R4']
+  const names = []
+  for (let r = 1; r <= R_COUNT; r++) {
+    for (let d = 0; d <= R_DEGREE; d++) {
+      names.push(`R${r}_c${d}`)
+    }
+  }
   for (let i = 1; i <= FN_COUNT; i++) {
     for (let d = 0; d <= FN_DEGREE; d++) {
       names.push(`f${i}_c${d}`)

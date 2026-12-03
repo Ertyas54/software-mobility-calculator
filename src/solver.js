@@ -1,6 +1,8 @@
 import { EQUATIONS } from './equations'
-import { evalFn } from './functions'
-import { K_MAX, R_MAX } from './normalization'
+import { evalFn, evalR } from './functions'
+import { K_MAX } from './normalization'
+
+const R_CAP = 5 // Ограничитель для R, чтобы графики не улетали в бесконечность
 
 function fnValue(fn, x, values) {
   const coeffs = [
@@ -12,10 +14,16 @@ function fnValue(fn, x, values) {
   return evalFn(coeffs, x)
 }
 
-function rValue(r, values) {
-  const max = R_MAX[r] ?? 1
-  const raw = values[r] ?? 0
-  return Math.max(0, Math.min(1, raw / max))
+// R_k(t) = c₀ + c₁·t + c₂·t² + c₃·t³
+function rValue(rIndex, values, t) {
+  const coeffs = [
+    values[`R${rIndex}_c0`] ?? 0,
+    values[`R${rIndex}_c1`] ?? 0,
+    values[`R${rIndex}_c2`] ?? 0,
+    values[`R${rIndex}_c3`] ?? 0,
+  ]
+  const v = evalR(coeffs, t)
+  return Math.max(0, Math.min(R_CAP, v))
 }
 
 function softFactor(K, KMax, eps) {
@@ -28,7 +36,7 @@ function softFactor(K, KMax, eps) {
   return fZero * fMax
 }
 
-function derivatives(K, values) {
+function derivatives(K, values, t) {
   const d = {}
   Object.entries(EQUATIONS).forEach(([key, termsList]) => {
     let sum = 0
@@ -45,7 +53,9 @@ function derivatives(K, values) {
           product *= Math.max(0, fv)
           count++
         } else if (term.r) {
-          product *= rValue(term.r, values)
+          const rIndex = parseInt(term.r.slice(1), 10)
+          const rv = rValue(rIndex, values, t) // Передаём t
+          product *= rv
           count++
         }
       })
@@ -53,20 +63,25 @@ function derivatives(K, values) {
       sum += sign * product
     })
     const max = K_MAX[key] ?? 1
+    const baseScale = max / 250
     const soft = softFactor(K[key] ?? 0, max, 0.05)
-    d[key] = sum * (max / 100) * soft
+    d[key] = sum * baseScale * soft
   })
   return d
 }
 
-function rk4Step(K, values, dt) {
-  const k1 = derivatives(K, values)
-  const K2 = {}; Object.keys(K).forEach((key) => { K2[key] = K[key] + (dt / 2) * k1[key] })
-  const k2 = derivatives(K2, values)
-  const K3 = {}; Object.keys(K).forEach((key) => { K3[key] = K[key] + (dt / 2) * k2[key] })
-  const k3 = derivatives(K3, values)
-  const K4 = {}; Object.keys(K).forEach((key) => { K4[key] = K[key] + dt * k3[key] })
-  const k4 = derivatives(K4, values)
+function rk4Step(K, values, t, dt) {
+  const k1 = derivatives(K, values, t)
+  const K2 = {}
+  Object.keys(K).forEach((key) => { K2[key] = K[key] + (dt / 2) * k1[key] })
+  const k2 = derivatives(K2, values, t + dt / 2)
+  const K3 = {}
+  Object.keys(K).forEach((key) => { K3[key] = K[key] + (dt / 2) * k2[key] })
+  const k3 = derivatives(K3, values, t + dt / 2)
+  const K4 = {}
+  Object.keys(K).forEach((key) => { K4[key] = K[key] + dt * k3[key] })
+  const k4 = derivatives(K4, values, t + dt)
+
   const result = {}
   Object.keys(K).forEach((key) => {
     const next = K[key] + (dt / 6) * (k1[key] + 2 * k2[key] + 2 * k3[key] + k4[key])
@@ -80,14 +95,15 @@ export function solveODE(values, tEnd, steps = 400) {
   const dt = tEnd / steps
   const initialK = {}
   for (let i = 1; i <= 12; i++) {
-    const key = `K${i}`
-    initialK[key] = values[key] ?? 0
+    initialK[`K${i}`] = values[`K${i}`] ?? 0
   }
   const states = []
   let K = { ...initialK }
   states.push({ t: 0, K: { ...K } })
+  
   for (let i = 1; i <= steps; i++) {
-    K = rk4Step(K, values, dt)
+    const t = (i - 1) * dt
+    K = rk4Step(K, values, t, dt)
     states.push({ t: i * dt, K: { ...K } })
   }
   return states

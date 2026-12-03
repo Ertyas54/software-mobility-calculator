@@ -18,7 +18,14 @@ const DEFAULT_K = {
   K1: 0.60, K2: 0.65, K3: 0.70, K4: 0.25, K5: 0.30, K6: 0.30,
   K7: 0.25, K8: 0.75, K9: 0.20, K10: 0.35, K11: 0.65, K12: 0.10,
 }
-const DEFAULT_R = { R1: 0.30, R2: 0.30, R3: 0.20, R4: 0.60 }
+
+// Дефолтные коэффициенты для R(t) = c0 + c1*t + c2*t^2 + c3*t^3
+const DEFAULT_R = {
+  R1_c0: 0.1, R1_c1: 0.1, R1_c2: 0.05, R1_c3: 0.02,
+  R2_c0: 0.1, R2_c1: 0.1, R2_c2: 0.05, R2_c3: 0.02,
+  R3_c0: 0.1, R3_c1: 0.1, R3_c2: 0.05, R3_c3: 0.02,
+  R4_c0: 0.1, R4_c1: 0.1, R4_c2: 0.05, R4_c3: 0.02,
+}
 
 const INITIAL_VALUES = (() => {
   const init = {}
@@ -29,9 +36,12 @@ const INITIAL_VALUES = (() => {
         const deg = parseInt(m[2], 10)
         init[name] = deg === 0 ? 0 : deg === 1 ? 1 : 0.2
       }
+    } else if (name.startsWith('R')) {
+      init[name] = 0.1
     }
   })
-  Object.assign(init, DEFAULT_K, DEFAULT_R)
+  Object.assign(init, DEFAULT_K)
+  Object.assign(init, DEFAULT_R)
   return init
 })()
 
@@ -79,33 +89,25 @@ export default function App() {
           </div>
 
           <InitialValues
-            values={values}
-            onChange={updateValue}
-            onReset={resetK}
-            onRandom={randomizeK}
+            values={values} onChange={updateValue}
+            onReset={resetK} onRandom={randomizeK}
           />
 
           <REditor values={values} onChange={updateValue} onRandom={randomizeR} />
 
           <FnEditor
-            values={values}
-            onChange={updateValue}
-            onRandomFn={randomizeFn}
-            onRandomOne={randomizeOneValue}
+            values={values} onChange={updateValue}
+            onRandomFn={randomizeFn} onRandomOne={randomizeOneValue}
           />
         </aside>
 
         <main className="main">
           <SourceSystem />
-          
-          <MatrixView values={values} tEnd={tEnd} /> 
-          
+          <MatrixView values={values} tEnd={tEnd} />
           <TimeChart values={values} tEnd={tEnd} points={100} />
           <RadarChart
-            values={values}
-            tEnd={tEnd}
-            conditions={conditions}
-            onConditionsChange={setConditions}
+            values={values} tEnd={tEnd}
+            conditions={conditions} onConditionsChange={setConditions}
           />
         </main>
       </div>
